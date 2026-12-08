@@ -1,0 +1,122 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ragnarok — project walkthrough and RAG pipeline · Interview Fieldnotes</title><link rel="stylesheet" href="../../../tools/library/style.css"></head><body>
+<header class="topbar"><a class="brand" href="../../../START_HERE.html"><span>VP</span> Interview Fieldnotes</a><div class="actions"><button class="button optional" data-focus aria-pressed="false">Focus view</button><button class="button optional" data-font aria-pressed="false">Larger text</button><a class="button" href="01_Project_Pipeline_and_Deep_Dive.md">Markdown</a><a class="button primary" href="01_Project_Pipeline_and_Deep_Dive.pdf">Open PDF ↗</a></div></header>
+<div class="layout"><aside class="sidebar" aria-label="Study library"><div class="nav-label">Python — start here</div><a class="" href="../../python/00_Plan.html">Python preparation — the one active plan</a><a class="" href="../../python/01_Theory.html">Python theory — foundations first</a><a class="" href="../../python/02_Practical.html">Python practical workbook — progressive questions</a><a class="" href="../../python/03_DSA.html">Python DSA — problems and pattern explanations</a><a class="" href="../../python/04_Answers.html">Python answer key — after your attempt</a><a class="" href="../../python/coding/00_Python_Coding_Practice.html">Python short coding interview practice</a><a class="" href="../../python/coding/01_Builtin_Methods.html">Built-in collection methods — interview reference</a><div class="nav-label">Python — short coding &amp; methods</div><a class="" href="../../python/coding/00_Python_Coding_Practice.html">Python short coding interview practice</a><a class="" href="../../python/coding/01_Builtin_Methods.html">Built-in collection methods — interview reference</a><div class="nav-label">SQL — later</div><a class="" href="../../sql/01_SQL.html">SQL reference and practice — retained for later</a><div class="nav-label">Backend — later</div><a class="" href="../../backend/01_Backend.html">Backend and FastAPI reference — retained for later</a><a class="" href="../../backend/02_Answers.html">Backend reference explanations — after practice</a><div class="nav-label">Low Level Design course links</div><a class="" href="../../low-level-design/README.html">InterviewReady — Low Level Design course links</a><div class="nav-label">RAG project &amp; interview preparation</div><a class="" href="../README.html">Ragnarok — grounded document Q&amp;A</a><a class="active" href="01_Project_Pipeline_and_Deep_Dive.html">Ragnarok — project walkthrough and RAG pipeline</a><a class="" href="02_RAG_Interview_Questions.html">RAG interview questions — foundational to architectural</a><a class="" href="03_RAG_Evaluation.html">RAG evaluation — metrics, dataset, and error analysis</a><a class="" href="04_RAG_Architecture_Tradeoffs.html">RAG architecture trade-offs — when to add complexity</a><a class="" href="05_RAG_Questions_And_Answer_Snippets.html">RAG interview answer snippets tied to Ragnarok</a><a class="" href="06_Deploy_Today.html">Deploy Ragnarok today</a><a class="" href="../eval/README.html">Offline evaluation</a><div class="nav-label">AI reference</div><a class="" href="../../ai/01_RAG_and_Agents.html">RAG and AI interview reference</a><div class="nav-label">Company reference</div><a class="" href="../../company/01_Company_and_Interview.html">Company research and interview communication</a><div class="nav-label">Apply &amp; position yourself</div><a class="" href="../../../01-applications/01_Job_Search_Playbook.html">Job-search playbook</a><a class="" href="../../../01-applications/resume/01A_Resume_Audit.html">Resume audit — Vivek Pokharankar</a><a class="" href="../../../01-applications/resume/resume_audit_and_redesign.html">Resume Audit, ATS Optimization &amp; Redesign — Complete Report</a><div class="nav-label">Research &amp; validation</div><a class="" href="../../../04-research/10_Research_Sources.html">Research findings, methodology and resource directory</a><a class="" href="../../../04-research/VALIDATION.html">Validation record</a><div class="nav-label">Historical appendix — inactive</div><a class="" href="../../archive/Previous_Plans.html">Historical plans — preserved, superseded, not your study schedule</a><div class="nav-label">Library guide</div><a class="" href="../../../README.html">Interview preparation — consolidated library</a></aside><main class="doc-main"><header class="doc-header"><div class="eyebrow">Vivek’s study library / RAG project &amp; interview preparation</div><h1>Ragnarok — project walkthrough and RAG pipeline</h1><div class="meta"><span class="pill">RAG project &amp; interview preparation</span><span>1,462 source words</span><span>Reading & practice edition</span></div></header><div class="reading-tools"><input id="section-search" type="search" placeholder="Find a question, concept or section…" aria-label="Search this document"><span class="quiet" id="match-count" aria-live="polite"></span></div><details class="contents"><summary>In this guide · 11 sections</summary><nav class="toc"><a class="depth2" href="#30-second-project-summary">30-second project summary</a><a class="depth2" href="#pipeline-stage-by-stage">Pipeline, stage by stage</a><a class="depth3" href="#a-ingestion">A. Ingestion</a><a class="depth3" href="#b-query">B. Query</a><a class="depth3" href="#c-what-hybrid-means-here">C. What “hybrid” means here</a><a class="depth2" href="#design-choices-and-trade-offs">Design choices and trade-offs</a><a class="depth2" href="#explain-the-database-design">Explain the database design</a><a class="depth2" href="#five-minute-interview-deep-dive">Five-minute interview deep dive</a><a class="depth2" href="#be-ready-to-discuss-these-honest-limitations">Be ready to discuss these honest limitations</a><a class="depth2" href="#follow-up-questions-to-rehearse">Follow-up questions to rehearse</a><a class="depth2" href="#references">References</a></nav></details><article id="content"><section class="doc-section">
+<p>Use this guide to explain what you built, why each stage exists, and how one request moves through the system. Learn the actual code and limits; do not claim the omitted techniques are implemented.</p>
+</section><section class="doc-section"><h2 id="30-second-project-summary">30-second project summary</h2>
+<blockquote>
+<p>I built Ragnarok, a full-stack document question-answering app using React, FastAPI, OpenRouter for embeddings and Gemma 4 for answers, with Supabase Postgres and pgvector. It accepts text-based PDFs, Markdown, and text files, extracts and chunks content, generates embeddings in batches, and stores each chunk with source metadata. At query time it combines vector similarity with PostgreSQL full-text retrieval using reciprocal-rank fusion, then gives a bounded evidence set to Gemma 4. The API returns citations, retrieved passages, hybrid scores, and stage timings. It abstains when evidence is below a configurable threshold. I also added an offline retrieval-evaluation path so I can tune chunking and retrieval against labeled examples.</p>
+</blockquote>
+<p>Only use the evaluation claim after running the CLI and reviewing its report.</p>
+</section><section class="doc-section"><h2 id="pipeline-stage-by-stage">Pipeline, stage by stage</h2>
+<h3 id="a-ingestion">A. Ingestion</h3>
+<ol>
+<li><strong>Validate</strong> — allow only PDF, Markdown, and TXT, enforce a 10 MB cap, and sanitize the basename. This reduces accidental resource abuse and unsupported parser inputs.</li>
+<li><strong>Extract</strong> — PyPDF extracts text from text PDFs; Markdown/TXT are decoded as UTF-8. A nearly empty result is rejected because scanned PDFs require OCR, which this version does not implement.</li>
+<li><strong>Normalize</strong> — standardize newlines, remove NUL characters, collapse excessive spaces/newlines. Avoid aggressive transformations that could alter meaning.</li>
+<li><strong>Chunk</strong> — split at paragraph or sentence boundaries near a character limit and carry a small overlap. Chunk size/overlap are configurable; this baseline is character-based, not token-aware.</li>
+<li><strong>Embed</strong> — OpenRouter sends document chunks in batches to NVIDIA Nemotron 3.5 Embed 1B (<code>search_document</code>) and sends questions as <code>search_query</code>. Vectors are normalized and stored at 1024 dimensions. Model and dimension are recorded with each chunk.</li>
+<li><strong>Persist</strong> — insert a document row, then chunk rows with content, offsets, vector, and embedding model. A foreign key cascades deletion. Status tracks processing, ready, or failed.</li>
+<li><strong>Expose</strong> — the API returns filename and indexed passage count; original file bytes are not retained by the app.</li>
+</ol>
+<h3 id="b-query">B. Query</h3>
+<ol>
+<li>Validate question length and top-k bounds.</li>
+<li>Embed the query using the same embedding model and dimension as indexed chunks.</li>
+<li>Run vector search (<code>&lt;=&gt;</code>, cosine distance) and lexical search (<code>tsvector</code> + <code>websearch_to_tsquery</code>) in Supabase Postgres.</li>
+<li>Fuse the two ranked lists with reciprocal rank fusion (RRF), so lexical and semantic scores do not need to be calibrated to the same numeric scale.</li>
+<li>Apply a configurable minimum RRF score. If nothing clears it, return a clear insufficient-evidence response without asking the LLM to invent an answer.</li>
+<li>Pass up to six evidence passages and the question to Gemma 4 through OpenRouter. The prompt says to answer only from supplied evidence, treat document text as untrusted, and cite <code>[S1]</code>, <code>[S2]</code>, etc.</li>
+<li>Return answer, sources, component scores, model names, counts, and timings. The frontend opens the exact passage and trace.</li>
+</ol>
+<h3 id="c-what-hybrid-means-here">C. What “hybrid” means here</h3>
+<p>Semantic retrieval finds paraphrases and conceptually related text. Full-text retrieval helps with exact names, IDs, error codes, and unusual terms. Their raw scores mean different things, so SQL ranks each result list and combines rank positions:</p>
+<p><code>RRF(d) = Σ 1 / (k + rank_i(d))</code></p>
+<p>The implementation uses <code>k = 60</code> and returns an RRF-derived score scaled for a practical threshold. That score is a ranking signal, <strong>not a calibrated probability of correctness</strong>. Tune the threshold using a labeled evaluation set rather than calling a particular value universally correct.</p>
+</section><section class="doc-section"><h2 id="design-choices-and-trade-offs">Design choices and trade-offs</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Choice</th>
+<th>Why this version uses it</th>
+<th>Limitation / next experiment</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Supabase Postgres + pgvector</td>
+<td>One managed database stores metadata, chunks, full-text index, and vectors. SQL/RPC keeps retrieval transparent.</td>
+<td>At larger scale, benchmark indexes, filters, connection pooling, and query plans.</td>
+</tr>
+<tr>
+<td>Hybrid search + RRF</td>
+<td>Recovers exact-keyword and semantic matches without comparing uncalibrated raw scores.</td>
+<td>Compare against semantic-only and lexical-only on the same test set.</td>
+</tr>
+<tr>
+<td>Character chunking + overlap</td>
+<td>Simple, deterministic, easy to explain and inspect.</td>
+<td>Compare token-aware and heading-aware chunking; overlap can repeat noise.</td>
+</tr>
+<tr>
+<td>Shared database + service role on API</td>
+<td>Keeps secrets off the browser and centralizes CRUD/RPC.</td>
+<td>Add user identity, tenant isolation, and owner-scoped RLS before multi-user use.</td>
+</tr>
+<tr>
+<td>Synchronous ingestion</td>
+<td>Few moving parts and immediate status for a small demo.</td>
+<td>Large files / many documents need background workers, idempotent retries, and progress events.</td>
+</tr>
+<tr>
+<td>Threshold abstention</td>
+<td>Avoids generating from clearly weak evidence.</td>
+<td>It is not a factuality guarantee; a relevant passage can still be missed.</td>
+</tr>
+<tr>
+<td>LLM prompt citations + displayed chunks</td>
+<td>Makes support inspectable by a person.</td>
+<td>Citation presence does not prove entailment; evaluate claim support separately.</td>
+</tr>
+</tbody>
+</table></div>
+</section><section class="doc-section"><h2 id="explain-the-database-design">Explain the database design</h2>
+<p><code>documents</code> stores the file-level record, status, content hash, and counts. <code>chunks</code> stores one searchable passage per row, a parent foreign key, stable index, text offsets, vector, and embedding-model identifier. A generated <code>tsvector</code> column supports lexical search. HNSW accelerates approximate cosine-neighbor search; GIN indexes lexical search. A foreign-key cascade means deleting a document also deletes its chunks.</p>
+<p>Dimension and model compatibility matter: vectors from different embedding models are not comparable. The schema uses 1024 dimensions, within Supabase pgvector's 2,000-dimension HNSW index limit. Vectors are normalized before storage. OpenRouter's free model endpoint has daily and per-minute caps, and the selected free provider advises against sending confidential or personal data. Changing the model/dimension requires a schema migration if dimensions change and re-embedding every stored chunk; changing only the model also requires re-embedding.</p>
+</section><section class="doc-section"><h2 id="five-minute-interview-deep-dive">Five-minute interview deep dive</h2>
+<ol>
+<li><strong>Problem:</strong> users need answers over their own documents with evidence they can inspect.</li>
+<li><strong>Constraints:</strong> bounded hobby-scale app, managed vector-capable database, low operational overhead, interview explainability.</li>
+<li><strong>Architecture:</strong> React → FastAPI → OpenRouter embeddings and Gemma 4 chat, plus Supabase; secrets and orchestration stay server-side.</li>
+<li><strong>Hardest engineering decision:</strong> retrieval quality is not solved by “put embeddings in a vector DB.” Chunk boundaries, hybrid ranking, evidence thresholds, and evaluation affect the answer.</li>
+<li><strong>Failure handling:</strong> unsupported format, file too large, unreadable/scanned PDF, provider failure, failed ingestion status, empty retrieval, and provider text that says evidence is insufficient.</li>
+<li><strong>Security:</strong> access-key middleware for a private demo, request caps, server-only service key, CORS allowlist, database RLS with no browser grants. A shared access key is demo protection, not user authentication. Document text/questions are sent to OpenRouter for embeddings, and question/context to OpenRouter for Gemma 4 answers; a shared Supabase counter caps all embedding/chat calls at 10 per UTC day. Check free-provider data terms before processing confidential documents.</li>
+<li><strong>Next step:</strong> build a representative labeled dataset, measure Recall@k/MRR, inspect misses, then change one retrieval variable at a time.</li>
+</ol>
+</section><section class="doc-section"><h2 id="be-ready-to-discuss-these-honest-limitations">Be ready to discuss these honest limitations</h2>
+<ul>
+<li>It handles single text PDFs and UTF-8 MD/TXT, not OCR, tables, images, or arbitrary office formats.</li>
+<li>It does not implement RAPTOR, HyDE, CRAG, a cross-encoder, an agent, web search, LangChain, or LangGraph. The project intentionally uses direct SDK calls so the core pipeline is visible.</li>
+<li>Thresholding RRF is a weak-retrieval guard, not a verifier. Citation labels are generated by the LLM and should be checked against source passages.</li>
+<li>There is no account system or tenant isolation; the single shared key is suitable only for a limited demo.</li>
+<li>Synchronous embedding can time out or hit provider limits for very large documents. Ingestion batches embeddings, and a Supabase counter caps total OpenRouter calls at 10 per UTC day. Production would use a queue, retries, idempotency, and resumable state.</li>
+</ul>
+</section><section class="doc-section"><h2 id="follow-up-questions-to-rehearse">Follow-up questions to rehearse</h2>
+<ol>
+<li>Why RAG instead of fine-tuning? The documents can change, and retrieval supplies current, inspectable evidence without retraining model weights.</li>
+<li>Why keep source offsets? They support traceability and future UI highlighting / extraction audits.</li>
+<li>Why use RRF? It combines ranks from different retrieval systems without assuming their scores have the same scale.</li>
+<li>How would you choose chunk size? Compare retrieval metrics and answer quality on representative questions; also inspect context size, latency, and repeated fragments.</li>
+<li>What if retrieval is relevant but the answer is wrong? Check prompt/context assembly, answer citations, model behavior, and faithfulness. Retrieval and generation are separate failure sources.</li>
+<li>How to scale ingestion? Queue parsing/embedding tasks, batch API calls, persist task status, retry transient failures, and make writes idempotent by file hash and chunk index.</li>
+<li>How to handle a changed file? Hash the content, skip identical uploads or replace transactionally; delete prior chunks and re-index atomically.</li>
+<li>How to support multi-tenancy? Authenticate users, store tenant/owner IDs on every row, filter in every query, enforce RLS, and test cross-tenant isolation.</li>
+<li>Why does vector dimension have to match? A query vector and stored vector need the same embedding space and length for meaningful distance calculations.</li>
+<li>What is the most useful next improvement? Create an evaluation set from actual user questions and inspect failures before adding more architecture.</li>
+</ol>
+</section><section class="doc-section"><h2 id="references">References</h2>
+<ul>
+<li><a href="https://supabase.com/docs/guides/ai/vector-columns">Supabase vector columns and RPC search</a></li>
+<li><a href="https://supabase.com/docs/guides/ai/hybrid-search">Supabase hybrid search with pgvector and full text</a></li>
+<li><a href="https://openrouter.ai/docs/api/api-reference/embeddings/submit-an-embedding-request">OpenRouter embeddings API</a></li><li><a href="https://openrouter.ai/nvidia/nemotron-3.5-embed-1b:free">NVIDIA Nemotron 3.5 Embed 1B model details</a></li><li><a href="https://openrouter.ai/docs/api_reference/limits">OpenRouter free-model limits</a></li>
+<li><a href="https://openrouter.ai/google/gemma-4-31b-it:free">Google Gemma 4 31B free model</a></li>
+</ul></section></article><footer class="doc-footer">Interview Fieldnotes · Source wording preserved · Use the separate evidence review for updated DSA guidance.</footer></main></div><script>document.querySelectorAll('[data-focus]').forEach(b=>b.onclick=()=>{document.body.classList.toggle('focus');b.setAttribute('aria-pressed',document.body.classList.contains('focus'))});document.querySelectorAll('[data-font]').forEach(b=>b.onclick=()=>{document.body.classList.toggle('large-text');b.setAttribute('aria-pressed',document.body.classList.contains('large-text'))});const q=document.querySelector('#section-search');if(q){q.addEventListener('input',()=>{const t=q.value.toLowerCase().trim();let n=0;document.querySelectorAll('article > .doc-section').forEach(s=>{const show=!t||s.textContent.toLowerCase().includes(t);s.classList.toggle('hidden',!show);if(show)n++});document.querySelector('#match-count').textContent=t?n+' matching sections':''})}window.addEventListener('beforeprint',()=>{document.querySelectorAll('.hidden').forEach(x=>x.classList.remove('hidden'))});</script></body></html>

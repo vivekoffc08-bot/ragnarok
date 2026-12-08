@@ -1,0 +1,37 @@
+services:
+  - type: web
+    name: ragnarok-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SECRET_KEY
+        sync: false
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: APP_ACCESS_KEY
+        sync: false
+      - key: CORS_ORIGINS
+        value: https://ragnarok-web.onrender.com
+      - key: EMBEDDING_MODEL
+        value: nvidia/nemotron-3.5-embed-1b:free
+      - key: OPENROUTER_CHAT_MODEL
+        value: google/gemma-4-31b-it:free
+      - key: OPENROUTER_DAILY_REQUEST_LIMIT
+        value: "10"
+      - key: EMBEDDING_DIMENSIONS
+        value: "1024"
+  - type: web
+    name: ragnarok-web
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: ./dist
+    envVars:
+      - key: VITE_API_BASE_URL
+        value: https://ragnarok-api.onrender.com
