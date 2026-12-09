@@ -115,7 +115,7 @@ Evidence:
                 "model": settings.openrouter_chat_model,
                 "messages": [{"role": "user", "content": prompt}],
                 "temperature": 0.2,
-                "max_tokens": 900,
+                "max_tokens": 4096,
             },
             timeout=90.0,
         )
