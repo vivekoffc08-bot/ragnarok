@@ -37,6 +37,7 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(title="Ragnarok RAG API", version="0.1.0", lifespan=lifespan)
+
 settings = get_settings()
 app.add_middleware(
     CORSMiddleware,
